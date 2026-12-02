@@ -1,51 +1,85 @@
+import static org.junit.Assert.assertEquals;
+
 import org.junit.Test;
 
 public class EnvironmentTest {
+
+    // Environment(typeOfTrap, numberOfTrap, damageOfTrap, spritePath, q, r, s, hexAssocie)
+    // On passe null pour hexAssocie : ces tests n'en ont pas besoin.
+
+    @Test
+    public void testEnvironmentConstructorAndGetters() {
+        Environment env = new Environment(TypeOfTrap.BOMB, 2, 10, "sprite.png", 1, -1, 0, null);
+
+        assertEquals(TypeOfTrap.BOMB, env.getTypeOfTrap());
+        assertEquals(2, env.getNumberOfTrap());
+        assertEquals(10, env.getDamageOfTrap());
+        assertEquals("sprite.png", env.getSpritePath());
+        assertEquals(1, env.getTrapCoordq());
+        assertEquals(-1, env.getTrapCoordr());
+        assertEquals(0, env.getTrapCoords());
+    }
+
     // Ici on teste si la méthode setTypeOfTrap fonctionne correctement
     @Test
     public void testSetTypeOfTrap() {
-        Environment env = new Environment(TypeOfTrap.BOMB, 0, 0, "sprite.png");
+        Environment env = new Environment(TypeOfTrap.BOMB, 0, 0, "sprite.png", 0, 0, 0, null);
         env.setTypeOfTrap(TypeOfTrap.SPIKE);
-        assert(env.getTypeOfTrap() == TypeOfTrap.SPIKE); // Should be set to TypeOfTrap.SPIKE
+        assertEquals(TypeOfTrap.SPIKE, env.getTypeOfTrap());
     }
 
     // Ici on teste si la méthode setNumberOfTrap limite correctement le nombre de pièges à 3
-    @Test 
+    @Test
     public void testSetNumberOfTrap() {
-        Environment env = new Environment(TypeOfTrap.BOMB, 0, 0, "sprite.png");
+        Environment env = new Environment(TypeOfTrap.BOMB, 0, 0, "sprite.png", 0, 0, 0, null);
         env.setNumberOfTrap(5);
-        assert(env.getNumberOfTrap() == 3); // Should be limited to 3
+        assertEquals(3, env.getNumberOfTrap());
     }
 
-    // Ici on teste si la méthode setNumberOfTrap fonctionne correctement pour des valeurs inférieures à 3, car on ne veut pas plus de 3 pièges dans le world
+    // Ici on teste si la méthode setNumberOfTrap fonctionne correctement pour des valeurs inférieures à 3
     @Test
     public void testSetNumberOfTrapWithinLimit() {
-        Environment env = new Environment(TypeOfTrap.BOMB, 0, 0, "sprite.png");
+        Environment env = new Environment(TypeOfTrap.BOMB, 0, 0, "sprite.png", 0, 0, 0, null);
         env.setNumberOfTrap(2);
-        assert(env.getNumberOfTrap() == 2); // Should be set to 2
+        assertEquals(2, env.getNumberOfTrap());
     }
 
-    // Ici on teste si la méthode setDamageOfTrap limite correctement les dégâts à 10 HP
+    // Une bombe fait toujours 10 de dégâts, quelle que soit la valeur demandée (trop haute)
     @Test
     public void testSetDamageOfTrap() {
-        Environment env = new Environment(TypeOfTrap.BOMB, 0, 0, "sprite.png");
+        Environment env = new Environment(TypeOfTrap.BOMB, 0, 0, "sprite.png", 0, 0, 0, null);
         env.setDamageOfTrap(15);
-        assert(env.getDamageOfTrap() == 10); // Should be limited to 10
+        assertEquals(10, env.getDamageOfTrap());
     }
 
-    // Ici on teste si la méthode setDamageOfTrap fonctionne correctement pour des valeurs inférieures à 10 HP
-    @Test 
-    public void testSetDamageOfTrapWithinLimit() {
-        Environment env = new Environment(TypeOfTrap.BOMB, 0, 0, "sprite.png");
+    // Une bombe fait toujours 10 de dégâts, même si on demande moins
+    @Test
+    public void testSetDamageOfTrapForBomb() {
+        Environment env = new Environment(TypeOfTrap.BOMB, 0, 0, "sprite.png", 0, 0, 0, null);
         env.setDamageOfTrap(5);
-        assert(env.getDamageOfTrap() == 5); // Should be set to 5
+        assertEquals(10, env.getDamageOfTrap());
     }
 
-    @Test 
+    // Une pointe fait toujours 5 de dégâts
+    @Test
+    public void testSetDamageOfTrapForSpike() {
+        Environment env = new Environment(TypeOfTrap.SPIKE, 0, 0, "sprite.png", 0, 0, 0, null);
+        env.setDamageOfTrap(8);
+        assertEquals(5, env.getDamageOfTrap());
+    }
+
+    @Test
     public void testSetSpritePath() {
-        Environment env = new Environment(TypeOfTrap.BOMB, 0, 0, "sprite.png");
+        Environment env = new Environment(TypeOfTrap.BOMB, 0, 0, "sprite.png", 0, 0, 0, null);
         env.setSpritePath("newSprite.png");
-        assert(env.getSpritePath().equals("newSprite.png")); // Should be set to "newSprite.png"
+        assertEquals("newSprite.png", env.getSpritePath());
     }
 
+    // activateTrap ne modifie pas le nombre de pièges
+    @Test
+    public void testActivateTrapNoActivation() {
+        Environment env = new Environment(TypeOfTrap.BOMB, 0, 0, "sprite.png", 0, 0, 0, null);
+        env.activateTrap();
+        assertEquals(0, env.getNumberOfTrap());
+    }
 }

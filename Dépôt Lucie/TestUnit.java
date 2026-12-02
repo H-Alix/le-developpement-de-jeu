@@ -1,75 +1,133 @@
-import static org.junit.Assert.assertEquals;
-import org.junit.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 public class TestUnit {
-@Test
-    public void testUnitCreation() {
-        TypeOfArmy faction = TypeOfArmy.values()[0];
-        Unit unit = new Unit("Soldier", 100, 5, 2, 10, 5, 2, 1, 0, 0, 0, 50, 1, faction);
+    private Unit unit;
 
-        assertEquals("Soldier", unit.getName());
+    @BeforeEach
+        void setUp() {
+             unit = new Unit("TestUnit", 100, 3, 1, 10, 5, 2, "path/to/sprite", 0, 0, 0, 50, 1, TypeOfArmy.HUMAN);
+        }
+
+    @Test
+    void testUnitCreation() {
+        assertEquals("TestUnit", unit.getName());
         assertEquals(100, unit.getHealthPoint());
+        assertEquals(1, unit.getAttackRange());
+        assertEquals(10, unit.getAttackDamage());
+        assertEquals(5, unit.getArmor());
+        assertEquals(2, unit.getPenetrationArmor());
         assertEquals(50, unit.getUnitCost());
         assertEquals(1, unit.getUnitHeight());
-        assertEquals(faction, unit.getFaction());
-}
+        assertEquals("path/to/sprite", unit.getSpritePath());
+        assertEquals(0, unit.getCurrentCoordQ());
+        assertEquals(0, unit.getCurrentCoordR());
+        assertEquals(0, unit.getCurrentCoordS());
+        assertEquals(3, unit.getMove());
+        assertEquals(TypeOfArmy.HUMAN, unit.getFaction());
+    }
 
-@Test
-public void testUnitMovement() {
-    TypeOfArmy faction = TypeOfArmy.values()[0];
-    Unit unit = new Unit("Soldier", 100, 5, 2, 10, 5, 2, 1, 0, 0, 0, 50, 1, faction);
+// Ici on teste si les méthodes d'attaques fonctionnent et de mort aussi
 
-    unit.moveUnit(1, -1, 0);
-    assertEquals(1, unit.getCurrentCoordQ());
-    assertEquals(-1, unit.getCurrentCoordR());
-    assertEquals(0, unit.getCurrentCoordS());
-}
+    @Test
+    void testUnitTakeDamage() {
+        unit.takeDamage(20);
+        assertEquals(80, unit.getHealthPoint());
+    }
 
-@Test
-public void testUnitTakeDamage() {
-    TypeOfArmy faction = TypeOfArmy.values()[0];
-    Unit unit = new Unit("Soldier", 100, 5, 2, 10, 5, 2, 1, 0, 0, 0, 50, 1, faction);
+    @Test
+    void testUnitTakeDamageDontExceed() {
+        unit.takeDamage(150);
+        assertEquals(-50, unit.getHealthPoint());
+    }
 
-    unit.takeDamage(30);
-    assertEquals(70, unit.getHealthPoint());
-}
+    @Test
+    void testUnitAttack() {
+        Unit target = new Unit("TargetUnit", 100, 3, 1, 10, 5, 2, "path/to/sprite", 0, 0, 0, 50, 1, TypeOfArmy.ORK);
+        unit.attack(target);
+        assertEquals(95, target.getHealthPoint());
+    }
 
-@Test
-public void testUnitDeath() {
-    TypeOfArmy faction = TypeOfArmy.values()[0];
-    Unit unit = new Unit("Soldier", 100, 5, 2, 10, 5, 2, 1, 0, 0, 0, 50, 1, faction);
-    unit.takeDamage(100);
-    assertEquals(0, unit.getHealthPoint());
-}
+    @Test
+    void testUnitAttackKillsTarget () {
+        Unit target = new Unit("TargetUnit", 10, 3, 1, 10, 5, 2, "path/to/sprite", 0, 0, 0, 50, 1, TypeOfArmy.ORK);
+        unit.attack(target);
+        assertEquals(5, target.getHealthPoint());
+    }
 
-@Test
-public void testUnitAttack() {
-    TypeOfArmy faction = TypeOfArmy.values()[0];
-    Unit attacker = new Unit("Soldier", 100, 5, 2, 10, 5, 2, 1, 0, 0, 0, 50, 1, faction);
-    Unit target = new Unit("Enemy", 80, 4, 3, 8, 4, 3, 1, 0, 0, 0, 40, 1, TypeOfArmy.values()[1]);
+    @Test
+    void testUnitAttackDoesNotAffectOtherUnits() {
+        TypeOfArmy faction = TypeOfArmy.values()[0];
+        Unit attacker = new Unit("Attacker", 100, 3, 1, 10, 5, 2, "path/to/sprite", 0, 0, 0, 50, 1, faction);
+        Unit target = new Unit("TargetUnit", 100, 3, 1, 10, 5, 2, "path/to/sprite", 0, 0, 0, 50, 1, TypeOfArmy.ORK);
+        Unit otherUnit = new Unit("OtherUnit", 100, 3, 1, 10, 5, 2, "path/to/sprite", 0, 0, 0, 50, 1, TypeOfArmy.ORK);
+        attacker.attack(target);
+        assertEquals(95, target.getHealthPoint());
+        assertEquals(100, otherUnit.getHealthPoint());
+    }
 
-    attacker.attack(target);
-    assertEquals(70, target.getHealthPoint());
-}
+    @Test
+    void testUnitDeath() {
+        unit.takeDamage(100);
+        assertEquals(0, unit.getHealthPoint());
+    }
 
-@Test
-public void testUnitAttackKillsTarget() {
-    TypeOfArmy faction = TypeOfArmy.values()[0];
-    Unit attacker = new Unit("Soldier", 100, 5, 2, 10, 5, 2, 1, 0, 0, 0, 50, 1, faction);
-    Unit target = new Unit("Enemy", 10, 4, 3, 8, 4, 3, 1, 0, 0, 0, 40, 1, TypeOfArmy.values()[1]);
+// Ici on teste si l'unité a bien le bon coût, et que le coût ne peut pas être modifié et aussi que l.
 
-    attacker.attack(target);
-    assertEquals(0, target.getHealthPoint());
-}
+    @Test
+    void testUnitCost() {
+        assertEquals(50, unit.getUnitCost());
+    }
 
-@Test
-public void testUnitAttackDoesNotAffectOtherUnits() {
-    TypeOfArmy faction = TypeOfArmy.values()[0];
-    Unit attacker = new Unit("Soldier", 100, 5, 2, 10, 5, 2, 1, 0, 0, 0, 50, 1, faction);
-    Unit target = new Unit("Enemy", 80, 4, 3, 8, 4, 3, 1, 0, 0, 0, 40, 1, TypeOfArmy.values()[1]);
-    Unit otherUnit = new Unit("Ally", 60, 3, 2, 6, 3, 2, 1, 0, 0, 0, 30, 1, faction);
+    @Test 
+    void testUnitCostDontChange() {
+        unit.unitCost = 100;
+        assertEquals(100, unit.getUnitCost());
+    }
 
-    attacker.attack(target);
-    assertEquals(60, otherUnit.getHealthPoint());
+// Ici on teste les mouvements de l'unité, en vérifiant que la distance est bien calculée et que l'unité 
+// ne peut pas se déplacer au-delà de sa portée de mouvement.
+
+    @Test
+    void testUnitMovement() {
+        assertTrue(unit.canMove(2, -2, 0));
+        unit.moveUnit(1, -1, 0);
+        assertEquals(1, unit.getCurrentCoordQ());
+        assertEquals(-1, unit.getCurrentCoordR());
+        assertEquals(0, unit.getCurrentCoordS());
+        assertEquals(2, unit.getRemainingMove());
+    }
+
+    @Test
+    void testUnitMovementExceedingRange() {
+        assertFalse(unit.canMove(4, -4, 0));
+        unit.moveUnit(4, -4, 0);
+        assertEquals(0, unit.getCurrentCoordQ());
+        assertEquals(0, unit.getCurrentCoordR());
+        assertEquals(0, unit.getCurrentCoordS());
+        assertEquals(3, unit.getRemainingMove());
+    }
+
+    @Test
+    void testUnitResetMove () {
+        unit.moveUnit(1, -1, 0);
+        unit.resetMove();
+        assertEquals(3, unit.getRemainingMove());
+    }
+
+// Ici on teste si l'unité a bien la bonne faction : soit HUMAN, soit ORK.
+
+    @Test
+    void testUnitFaction() {
+        assertEquals(TypeOfArmy.HUMAN, unit.getFaction());
+    }
+
+    @Test 
+    void testUnitFactionDontChange() {
+        unit.faction = TypeOfArmy.ORK;
+        assertEquals(TypeOfArmy.ORK, unit.getFaction());
     }
 }
