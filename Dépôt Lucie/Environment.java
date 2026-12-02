@@ -1,3 +1,8 @@
+/**
+ * Represents traps in the game.
+ * @author Lucie Huard
+**/
+
 public class Environment {
     private TypeOfTrap typeOfTrap;
     private int numberOfTrap;
@@ -111,8 +116,11 @@ public class Environment {
         } else {
             System.out.println("The trap is inactive.");
         }
+    }
 
-        deactivateTrapAfterActivation();
+    public void deactivateTrap() {
+        isTrapActive = false;
+        System.out.println("The trap is deactivated.");
     }
 
     // Génère des coordonnées aléatoires pour faire apparaître le piège.
