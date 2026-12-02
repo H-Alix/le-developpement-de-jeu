@@ -22,7 +22,6 @@ public class Unit {
     protected int unitHeight;
 
     protected int move;
-    protected final int defaultMove;
     protected int remainingMove;
 
     public TypeOfArmy faction;
@@ -46,7 +45,6 @@ public class Unit {
         this.unitHeight = unitHeight;
 
         this.move = move;
-        this.defaultMove = move;
         this.remainingMove = move;
 
         this.faction = faction;
