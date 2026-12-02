@@ -1,61 +1,72 @@
 
+import java.util.List;
+
 public class GestionAttaque {
 
     // ==============================
-    // ATTRIBUTS DE LA CLASSE
+    // ATTRIBUTS
     // ==============================
 
     // Unité adverse sélectionnée comme cible
     private Unit target;
 
-
     // ==============================
     // CONSTRUCTEUR
     // ==============================
 
-    // Initialise la cible à null car aucune unité n'est sélectionnée
     public GestionAttaque() {
-
         target = null;
     }
-
 
     // ==============================
     // SELECTION DE LA CIBLE
     // ==============================
 
-    // Permet de sélectionner une unité à attaquer
     public void selectTarget(Unit unite) {
 
-        // Vérifie qu'une unité a bien été sélectionnée
         if (unite == null) {
             System.out.println("Aucune cible sélectionnée.");
             return;
         }
 
-        // Enregistre l'unité sélectionnée
         target = unite;
 
-        System.out.println("Cible sélectionnée : "
-                + target.getName());
+        System.out.println("Cible sélectionnée : " + target.getName());
     }
 
+    // ==============================
+    // CALCUL DE LA DISTANCE
+    // ==============================
+
+    // Calcule la distance entre deux unités sur la grille hexagonale
+    private int calculerDistance(Unit attacker, Unit target) {
+
+        int distanceQ = Math.abs(
+                attacker.getCurrentCoordQ() - target.getCurrentCoordQ());
+
+        int distanceR = Math.abs(
+                attacker.getCurrentCoordR() - target.getCurrentCoordR());
+
+        int distanceS = Math.abs(
+                attacker.getCurrentCoordS() - target.getCurrentCoordS());
+
+        return Math.max(distanceQ, Math.max(distanceR, distanceS));
+    }
 
     // ==============================
     // VERIFICATION DE LA PORTEE
     // ==============================
 
-    // Vérifie si la cible se trouve dans la portée de l'attaquant
-    public boolean isTargetInRange(int distance, int attackRange) {
+    public boolean isTargetInRange(Unit attacker) {
 
-        // Vérifie qu'une cible est sélectionnée
         if (target == null) {
             System.out.println("Aucune cible sélectionnée.");
             return false;
         }
 
-        // Vérifie que la distance ne dépasse pas la portée d'attaque
-        if (distance <= attackRange) {
+        int distance = calculerDistance(attacker, target);
+
+        if (distance <= attacker.attackRange) {
             return true;
         }
 
@@ -63,84 +74,292 @@ public class GestionAttaque {
         return false;
     }
 
-
     // ==============================
-    // VERIFICATION DE LA PENETRATION
-    // ==============================
-
-    // Vérifie si l'attaque peut pénétrer l'armure de la cible
-    public boolean isTargetArmorPierced(
-            int penetrationArmor,
-            int targetArmor) {
-
-        // Une attaque pénètre l'armure si sa pénétration
-        // est supérieure ou égale à la valeur de l'armure
-        return penetrationArmor >= targetArmor;
-    }
-
-
-    // ==============================
-    // CALCUL DES DEGATS
+    // VERIFICATION DE LA LIGNE DE VUE
     // ==============================
 
-    // Calcule les dégâts réellement infligés à la cible
-    public int calculerDegats(
-            int attackDamage,
-            int penetrationArmor,
-            int targetArmor) {
+    // Arrondit les coordonnées d'un point sur la grille hexagonale
+    private int[] arrondirCoordonnees(double q, double r, double s) {
 
-        // Si l'attaque pénètre l'armure, les dégâts sont complets
-        if (isTargetArmorPierced(penetrationArmor, targetArmor)) {
-            return attackDamage;
+        int rq = (int) Math.round(q);
+        int rr = (int) Math.round(r);
+        int rs = (int) Math.round(s);
+
+        double diffQ = Math.abs(rq - q);
+        double diffR = Math.abs(rr - r);
+        double diffS = Math.abs(rs - s);
+
+        if (diffQ > diffR && diffQ > diffS) {
+            rq = -rr - rs;
+        } else if (diffR > diffS) {
+            rr = -rq - rs;
+        } else {
+            rs = -rq - rr;
         }
 
-        // Sinon, l'armure réduit les dégâts
-        int degats = attackDamage - targetArmor;
-
-        // Les dégâts ne peuvent jamais être négatifs
-        return Math.max(0, degats);
+        return new int[]{rq, rr, rs};
     }
 
+    // Vérifie si un décor se trouve entre l'attaquant et la cible
+    public boolean isLineOfSightClear(Unit attacker, World world) {
+
+        if (world == null || target == null) {
+            return false;
+        }
+
+        // Une unité capable d'ignorer la couverture peut tirer à travers un décor
+        if (attacker instanceof MediumInfantry
+                && ((MediumInfantry) attacker).ignoreCouverture) {
+            return true;
+        }
+
+        int distance = calculerDistance(attacker, target);
+
+        // Vérification des cases intermédiaires
+        for (int i = 1; i < distance; i++) {
+
+            double t = (double) i / distance;
+
+            double q = attacker.getCurrentCoordQ()
+                    + (target.getCurrentCoordQ()
+                    - attacker.getCurrentCoordQ()) * t;
+
+            double r = attacker.getCurrentCoordR()
+                    + (target.getCurrentCoordR()
+                    - attacker.getCurrentCoordR()) * t;
+
+            double s = attacker.getCurrentCoordS()
+                    + (target.getCurrentCoordS()
+                    - attacker.getCurrentCoordS()) * t;
+
+            int[] coord = arrondirCoordonnees(q, r, s);
+
+            for (Decor decor : world.getListDecor()) {
+
+                if (decor.getQ() == coord[0]
+                        && decor.getR() == coord[1]
+                        && decor.getS() == coord[2]) {
+
+                    System.out.println("Ligne de vue bloquée par un décor.");
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    // ==============================
+    // CALCUL DE LA PROBABILITE DE TOUCHER
+    // ==============================
+
+    public double calculerProbabilite(int penetrationArmor, int targetArmor) {
+
+        if (targetArmor <= 0) {
+            return 0;
+        }
+
+        double ratio = (double) penetrationArmor / targetArmor;
+
+        // Valeurs d'interpolation définies par l'équipe
+        double[][] valeurs = {
+                {0.5, 40},
+                {0.75, 50},
+                {1.0, 60},
+                {1.5, 70},
+                {2.0, 80}
+        };
+
+        // En dessous de 0,5 : on conserve la valeur de 40 %
+        if (ratio <= 0.5) {
+            return 40;
+        }
+
+        // Au-dessus de 2 : on conserve la valeur de 80 %
+        if (ratio >= 2.0) {
+            return 80;
+        }
+
+        // Interpolation linéaire entre les deux valeurs correspondantes
+        for (int i = 0; i < valeurs.length - 1; i++) {
+
+            double ratioMin = valeurs[i][0];
+            double probaMin = valeurs[i][1];
+
+            double ratioMax = valeurs[i + 1][0];
+            double probaMax = valeurs[i + 1][1];
+
+            if (ratio >= ratioMin && ratio <= ratioMax) {
+
+                return probaMin
+                        + (ratio - ratioMin)
+                        * (probaMax - probaMin)
+                        / (ratioMax - ratioMin);
+            }
+        }
+
+        return 40;
+    }
+
+    // ==============================
+    // VERIFICATION DE L'ATTAQUE RAPIDE
+    // ==============================
+
+    private boolean peutAttaqueRapide(Unit attacker) {
+
+        // Seuls les véhicules légers peuvent utiliser cette capacité
+        if (!(attacker instanceof VehiculesLegers)) {
+            return false;
+        }
+
+        VehiculesLegers vehicule = (VehiculesLegers) attacker;
+
+        // Vérifie si le véhicule possède la capacité
+        if (!vehicule.isAttaqueRapideActive()) {
+            return false;
+        }
+
+        // Vérifie la capacité initiale de déplacement
+        if (vehicule.getMove() <= 0) {
+            return false;
+        }
+
+        // Calcule le pourcentage de déplacement consommé
+        int deplacementConsomme =
+                vehicule.getMove() - vehicule.getMoveRemaining();
+
+        double pourcentageConsomme =
+                (double) deplacementConsomme / vehicule.getMove();
+
+        // L'attaque rapide est possible à partir de 80 %
+        return pourcentageConsomme >= 0.80;
+    }
+
+    // ==============================
+    // NOMBRE DE TENTATIVES
+    // ==============================
+
+    private int getNombreTentatives(Unit attacker) {
+
+        if (attacker instanceof Infantry) {
+            return ((Infantry) attacker).getSquadSize();
+        }
+
+        return 1;
+    }
+
+    // ==============================
+    // EXECUTION DE L'ATTAQUE
+    // ==============================
+
+    public void attaquer(Unit attacker, World world) {
+
+        if (attacker == null || target == null) {
+            System.out.println("Attaque impossible : attaquant ou cible absent.");
+            return;
+        }
+
+        if (attacker.getHealthPoint() <= 0) {
+            System.out.println("L'attaquant est éliminé.");
+            return;
+        }
+
+        if (target.getHealthPoint() <= 0) {
+            System.out.println("Cette unité est déjà éliminée.");
+            return;
+        }
+
+        // 1. Vérification de la portée
+        if (!isTargetInRange(attacker)) {
+            return;
+        }
+
+        // 2. Vérification de la ligne de vue
+        if (!isLineOfSightClear(attacker, world)) {
+            return;
+        }
+
+        // 3. Détermine si l'attaque rapide est disponible
+        boolean attaqueRapide = peutAttaqueRapide(attacker);
+
+        // 4. Calcule la probabilité de toucher
+        double probabilite = calculerProbabilite(
+                attacker.penetrationArmor,
+                target.armor
+        );
+
+        // 5. Détermine le nombre de tentatives
+        int nombreTentatives = getNombreTentatives(attacker);
+
+        int degatsTotaux = 0;
+        int touches = 0;
+
+        // 6. Chaque tentative possède son propre tirage aléatoire
+        for (int i = 0; i < nombreTentatives; i++) {
+
+            double tirage = Math.random() * 100;
+
+            if (tirage < probabilite) {
+
+                int degats = attacker.attackDamage;
+
+                // Bonus de dégâts de l'attaque rapide
+                if (attaqueRapide) {
+                    degats = (int) Math.round(degats * 1.5);
+                }
+
+                degatsTotaux += degats;
+                touches++;
+            }
+        }
+
+        // 7. Application des dégâts cumulés
+        if (degatsTotaux > 0) {
+            damageTarget(degatsTotaux);
+        } else {
+            System.out.println("Toutes les tentatives ont échoué.");
+        }
+
+        System.out.println("Tentatives effectuées : " + nombreTentatives);
+        System.out.println("Tentatives réussies : " + touches);
+
+        if (attaqueRapide) {
+            System.out.println("Attaque rapide activée : dégâts x1,5.");
+        }
+    }
 
     // ==============================
     // APPLICATION DES DEGATS
     // ==============================
 
-    // Applique les dégâts à l'unité sélectionnée
     public void damageTarget(int degats) {
 
-        // Vérifie qu'une cible existe
         if (target == null) {
             System.out.println("Impossible d'attaquer : aucune cible.");
             return;
         }
 
-        // Vérifie que la cible possède encore des points de vie
-        if (target.getHP() <= 0) {
+        if (target.getHealthPoint() <= 0) {
             System.out.println("Cette unité est déjà éliminée.");
             return;
         }
 
-        // Applique les dégâts à la cible
         target.takeDamage(degats);
 
         System.out.println("Attaque effectuée !");
         System.out.println("Dégâts infligés : " + degats);
         System.out.println("Points de vie restants : "
-                + target.getHP());
+                + Math.max(0, target.getHealthPoint()));
 
-        // Vérifie si l'unité est éliminée
-        if (target.getHP() <= 0) {
+        if (target.getHealthPoint() <= 0) {
             System.out.println("L'unité a été éliminée !");
         }
     }
-
 
     // ==============================
     // GETTER
     // ==============================
 
-    // Retourne l'unité actuellement sélectionnée
     public Unit getTarget() {
         return target;
     }
