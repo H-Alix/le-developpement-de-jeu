@@ -1,3 +1,12 @@
+/**
+ * Infanterie lourde : lente, fortement blindée.
+ * Possède un compteur de reset remis à zéro par l'attaque reset.
+ *
+ * @author Mohamed
+ * @version 1.0
+ */
+package Depot_Mohamedk;
+
 public class HeavyInfantry extends Infantry {
 
     protected int resetCounter;
@@ -10,11 +19,27 @@ public class HeavyInfantry extends Infantry {
                 armor, penetrationArmor, spritePath, currentCoordQ,
                 currentCoordR, currentCoordS, unitCost, unitHeight,
                 faction, squadSize);
+        if (resetCounter < 0) {
+            throw new IllegalArgumentException("resetCounter ne peut pas être négatif");
+        }
         this.resetCounter = resetCounter;
     }
 
-    // Attaque reset : remet le compteur à 0
+    public int getResetCounter() {
+        return resetCounter;
+    }
+
+    public void incrementResetCounter() {
+        this.resetCounter++;
+    }
+
+    /** Attaque reset : remet le compteur à 0. */
     public void attaqueReset() {
         this.resetCounter = 0;
+    }
+
+    @Override
+    public String toString() {
+        return super.toString() + "[resetCounter=" + resetCounter + "]";
     }
 }
