@@ -20,7 +20,7 @@ public class GestionScore {
     // ==============================
 
     // Initialise les scores et définit le score final
-    public GestionScore() {
+    public GestionScore(Joueur j1, Joueur j2) {
 
         scoreJ1 = 0;
         scoreJ2 = 0;

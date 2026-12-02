@@ -1,4 +1,3 @@
-
 public class GestionAttaque {
 
     // ==============================
@@ -8,139 +7,127 @@ public class GestionAttaque {
     // Unité adverse sélectionnée comme cible
     private Unit target;
 
-
     // ==============================
     // CONSTRUCTEUR
     // ==============================
 
-    // Initialise la cible à null car aucune unité n'est sélectionnée
     public GestionAttaque() {
-
         target = null;
     }
-
 
     // ==============================
     // SELECTION DE LA CIBLE
     // ==============================
 
-    // Permet de sélectionner une unité à attaquer
     public void selectTarget(Unit unite) {
-
-        // Vérifie qu'une unité a bien été sélectionnée
         if (unite == null) {
             System.out.println("Aucune cible sélectionnée.");
             return;
         }
-
-        // Enregistre l'unité sélectionnée
         target = unite;
-
-        System.out.println("Cible sélectionnée : "
-                + target.getName());
+        System.out.println("Cible sélectionnée : " + target.getName());
     }
-
 
     // ==============================
     // VERIFICATION DE LA PORTEE
     // ==============================
 
-    // Vérifie si la cible se trouve dans la portée de l'attaquant
-    public boolean isTargetInRange(int distance, int attackRange) {
+    public boolean isTargetInRange(Unit attaquant) {
+        if (attaquant == null || target == null) {
+            System.out.println("Attaquant ou cible manquant.");
+            return false;
+        }
 
-        // Vérifie qu'une cible est sélectionnée
+        Hex hexAttaquant = new Hex(attaquant.getCurrentCoordQ(), attaquant.getCurrentCoordR(), attaquant.getCurrentCoordS());
+        Hex hexCible = new Hex(target.getCurrentCoordQ(), target.getCurrentCoordR(), target.getCurrentCoordS());
+        int distance = hexAttaquant.distance(hexCible);
+
+        return isTargetInRange(distance, attaquant.getAttackRange());
+    }
+
+    public boolean isTargetInRange(int distance, int attackRange) {
         if (target == null) {
             System.out.println("Aucune cible sélectionnée.");
             return false;
         }
-
-        // Vérifie que la distance ne dépasse pas la portée d'attaque
         if (distance <= attackRange) {
             return true;
         }
-
-        System.out.println("Cible hors de portée.");
+        System.out.println("Cible hors de portée (distance=" + distance + ", portée=" + attackRange + ").");
         return false;
     }
-
 
     // ==============================
     // VERIFICATION DE LA PENETRATION
     // ==============================
 
-    // Vérifie si l'attaque peut pénétrer l'armure de la cible
-    public boolean isTargetArmorPierced(
-            int penetrationArmor,
-            int targetArmor) {
-
-        // Une attaque pénètre l'armure si sa pénétration
-        // est supérieure ou égale à la valeur de l'armure
+    public boolean isTargetArmorPierced(int penetrationArmor, int targetArmor) {
         return penetrationArmor >= targetArmor;
     }
 
-
     // ==============================
-    // CALCUL DES DEGATS
+    // CALCUL DES DEGATS (SOURCE UNIQUE)
     // ==============================
 
-    // Calcule les dégâts réellement infligés à la cible
-    public int calculerDegats(
-            int attackDamage,
-            int penetrationArmor,
-            int targetArmor) {
-
+    public int calculerDegats(int attackDamage, int penetrationArmor, int targetArmor) {
         // Si l'attaque pénètre l'armure, les dégâts sont complets
         if (isTargetArmorPierced(penetrationArmor, targetArmor)) {
             return attackDamage;
         }
-
         // Sinon, l'armure réduit les dégâts
         int degats = attackDamage - targetArmor;
-
-        // Les dégâts ne peuvent jamais être négatifs
         return Math.max(0, degats);
     }
 
+    // ==============================
+    // EXECUTION COMPLETE D'UNE ATTAQUE
+    // ==============================
+
+    /**
+     * Méthode centralisée : vérifie la portée, calcule la pénétration d'armure
+     * et inflige les dégâts si l'attaque est valide.
+     */
+    public boolean attaquerCible(Unit attaquant, Unit cible) {
+        selectTarget(cible);
+        if (!isTargetInRange(attaquant)) {
+            return false;
+        }
+        int degats = calculerDegats(attaquant.getAttackDamage(), attaquant.getPenetrationArmor(), cible.getArmor());
+        damageTarget(degats);
+        return true;
+    }
 
     // ==============================
     // APPLICATION DES DEGATS
     // ==============================
 
-    // Applique les dégâts à l'unité sélectionnée
     public void damageTarget(int degats) {
-
-        // Vérifie qu'une cible existe
         if (target == null) {
             System.out.println("Impossible d'attaquer : aucune cible.");
             return;
         }
 
-        // Vérifie que la cible possède encore des points de vie
-        if (target.getHP() <= 0) {
+        if (target.getHealthPoint() <= 0) {
             System.out.println("Cette unité est déjà éliminée.");
             return;
         }
 
-        // Applique les dégâts à la cible
         target.takeDamage(degats);
 
-        System.out.println("Attaque effectuée !");
+        System.out.println("Attaque effectuée sur " + target.getName() + " !");
         System.out.println("Dégâts infligés : " + degats);
-        System.out.println("Points de vie restants : "
-                + target.getHP());
+        System.out.println("Points de vie restants : " + target.getHealthPoint());
 
-        // Vérifie si l'unité est éliminée
-        if (target.getHP() <= 0) {
-            System.out.println("L'unité a été éliminée !");
+        if (target.getHealthPoint() <= 0) {
+            target.death();
+            System.out.println("L'unité " + target.getName() + " a été éliminée !");
         }
     }
-
 
     // ==============================
     // GETTER
     // ==============================
 
-    // Retourne l'unité actuellement sélectionnée
     public Unit getTarget() {
         return target;
     }

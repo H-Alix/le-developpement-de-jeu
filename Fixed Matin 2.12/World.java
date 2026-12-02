@@ -36,6 +36,10 @@ public class World {
         }
     }
 
+    public List<Decor> getListDecor() {
+        return ListDecor;
+    }
+
     /**
      * 
      * @return
@@ -84,5 +88,40 @@ public class World {
 
     public void AddDecor(Decor p_decor) {
         ListDecor.add(p_decor);
+    }
+
+       /**
+     * Retourne l'unité vivante présente sur l'hexagone donné, ou null s'il n'y en a pas.
+     */
+    public Unit getUnitAt(Hex h) {
+        if (h == null) {
+            return null;
+        }
+        for (Unit u : ListUnit) {
+            if (u.getHealthPoint() > 0 && u.getCurrentCoordQ() == h.q && u.getCurrentCoordR() == h.r) {
+                return u;
+            }
+        }
+        return null;
+    }
+    /**
+     * Retourne true si un décor (mur/bâtiment) occupe cet hexagone.
+     */
+    public boolean hasDecorAt(Hex h) {
+        if (h == null) {
+            return false;
+        }
+        for (Decor d : ListDecor) {
+            if (d.getHexassocie() != null && d.getHexassocie().q == h.q && d.getHexassocie().r == h.r) {
+                return true;
+            }
+        }
+        return false;
+    }
+    /**
+     * Retourne true si une unité peut se déplacer sur cet hexagone (existe, sans décor et sans autre unité).
+     */
+    public boolean isCaseAccessible(Hex h) {
+        return h != null && !hasDecorAt(h) && getUnitAt(h) == null;
     }
 }
